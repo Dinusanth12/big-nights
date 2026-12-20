@@ -240,7 +240,7 @@ export function seasonChart(rows, { width = 760, height = 300, goals = "npGoals"
  * per season so the page can filter. The whole pitch is rotated: StatsBomb (x, y) lands at
  * (y, 120 - x), so the attacker's left stays on the left.
  */
-export function seasonShotMap(rows, { width = 760, show = null } = {}) {
+export function seasonShotMap(rows, { width = 760, show = null, depth = 59 } = {}) {
   const pxPerYd = width / 84;
   const groups = rows.map((r) => {
     const marks = [...r.shotList].sort((a, b) => b.xg - a.xg).map((s) => {
@@ -253,7 +253,7 @@ export function seasonShotMap(rows, { width = 760, show = null } = {}) {
     return `<g class="season" data-season="${esc(r.season)}"${hidden}>${marks.join("")}</g>`;
   });
   const title = "Every shot, goal at the top";
-  return `<svg ${NS} class="chart pitch-chart" viewBox="-2 -3 84 59" width="${width}" role="img" aria-label="${title}"><title>${title}</title><g transform="matrix(0,-1,1,0,0,120)">${pitchLines()}${groups.join("")}</g></svg>`;
+  return `<svg ${NS} class="chart pitch-chart" viewBox="-2 -3 84 ${depth}" width="${width}" role="img" aria-label="${title}"><title>${title}</title><g transform="matrix(0,-1,1,0,0,120)">${pitchLines()}${groups.join("")}</g></svg>`;
 }
 
 /** A season match by match: rolling xG for and against, with a marker where the manager changed. */

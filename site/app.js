@@ -68,4 +68,71 @@
       for (const g of groups) g.style.display = select.value === "all" || g.dataset.season === select.value ? "" : "none";
     });
   }
+  // Squad: one scouting file at a time, picked from the board, kept in the URL hash.
+  const files = [...document.querySelectorAll("article.scout")];
+  const chips = [...document.querySelectorAll(".chip-link")];
+  function scout(key, scroll) {
+    if (!files.some((f) => f.dataset.player === key)) return;
+    for (const f of files) f.hidden = f.dataset.player !== key;
+    for (const c of chips) c.classList.toggle("on", c.dataset.player === key);
+    if (scroll && innerWidth < 900) document.getElementById(`scout-${key}`).scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  if (files.length) {
+    const fromHash = (location.hash.match(/^#scout-([a-z]+)$/) || [])[1];
+    scout(fromHash || "yamal", false);
+    for (const c of chips) {
+      c.addEventListener("click", (e) => {
+        e.preventDefault();
+        scout(c.dataset.player, true);
+        history.replaceState(null, "", `#scout-${c.dataset.player}`);
+      });
+    }
+  }
+
+  // Head to head: two players' per-90 numbers as bars growing out from the middle.
+  const h2h = document.getElementById("h2h");
+  const selA = document.getElementById("h2h-a");
+  const selB = document.getElementById("h2h-b");
+  function cell(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function drawH2H() {
+    const labels = JSON.parse(h2h.dataset.labels);
+    const pick = (key) => document.getElementById(`scout-${key}`);
+    const A = pick(selA.value);
+    const B = pick(selB.value);
+    if (!A || !B) return;
+    const a = JSON.parse(A.dataset.h2h);
+    const b = JSON.parse(B.dataset.h2h);
+    const table = cell("table", "h2h-table");
+    const head = cell("tr");
+    head.append(cell("th", `num ${A.dataset.club}`, A.dataset.name), cell("th", "", ""), cell("th", "h2h-mid", "per 90"), cell("th", "", ""), cell("th", B.dataset.club, B.dataset.name));
+    table.append(head);
+    for (const [key, label] of Object.entries(labels)) {
+      const va = a[key];
+      const vb = b[key];
+      const max = Math.max(va, vb) || 1;
+      const dec = key === "npGoals" || key === "npxg" || key === "xa" ? 2 : 1;
+      const tr = cell("tr");
+      const barA = cell("td", `bar-cell left ${A.dataset.club}`);
+      const ba = cell("span", "bar");
+      ba.style.width = `${(100 * va) / max}%`;
+      barA.append(ba);
+      const barB = cell("td", `bar-cell ${B.dataset.club}`);
+      const bb = cell("span", "bar");
+      bb.style.width = `${(100 * vb) / max}%`;
+      barB.append(bb);
+      tr.append(cell("td", "num", va.toFixed(dec)), barA, cell("td", "h2h-mid", label), barB, cell("td", "", vb.toFixed(dec)));
+      table.append(tr);
+    }
+    h2h.replaceChildren(table);
+  }
+  if (h2h && selA && selB) {
+    selA.addEventListener("change", drawH2H);
+    selB.addEventListener("change", drawH2H);
+    drawH2H();
+  }
 })();

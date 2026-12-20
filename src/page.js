@@ -1,6 +1,7 @@
 // Assembles the site's one page from the summaries in src/stats.js and the charts in src/svg.js.
 import { minuteLabel, shortName } from "./stats.js";
 import { networkChart, raceChart, seasonChart, seasonLine, seasonShotMap, shotMap } from "./svg.js";
+import { squadSection } from "./squadpage.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
@@ -124,23 +125,24 @@ ${seasonLine(rows, { club: "Liverpool", change })}
 </section>`;
 }
 
-export function renderPage({ finals, messi, lfc, built, repoUrl = "" }) {
+export function renderPage({ finals, messi, lfc, scout = null, built, repoUrl = "" }) {
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Big Nights: Liverpool and Barcelona, shot by shot</title>
-<meta name="description" content="Seven Champions League finals, Messi's La Liga shots and Liverpool's 2015/16 season, drawn from StatsBomb open data.">
+<meta name="description" content="A Liverpool and Barcelona fan's scouting room: player files for Yamal, Wirtz, Van Dijk, Messi and more, seven Champions League finals and Liverpool's 2015/16 season, from StatsBomb open data.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
 <h1>Big Nights</h1>
 <p class="lede">Liverpool and Barcelona, shot by shot. Every dot on this page is a shot, sized by its expected goals (xG): the share of shots from that spot, in that situation, that an average player scores.</p>
-<nav><a href="#finals">Seven finals</a><a href="#messi">Messi in La Liga</a><a href="#klopp">Liverpool 2015/16</a><a href="#about">About the data</a></nav>
+<nav>${scout ? '<a href="#squad">The squad</a>' : ""}<a href="#finals">Seven finals</a><a href="#messi">Messi in La Liga</a><a href="#klopp">Liverpool 2015/16</a><a href="#about">About the data</a></nav>
 </header>
 <main>
+${scout ? squadSection(scout) : ""}
 ${finalsSection(finals)}
 ${messiSection(messi)}
 ${lfcSection(lfc)}

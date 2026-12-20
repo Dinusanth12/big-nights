@@ -2,12 +2,13 @@
 
 [![ci](https://github.com/Dinusanth12/big-nights/actions/workflows/ci.yml/badge.svg)](https://github.com/Dinusanth12/big-nights/actions/workflows/ci.yml)
 
-Liverpool and Barcelona, shot by shot. A single page of charts drawn from StatsBomb's free event data.
+A Liverpool and Barcelona fan's scouting room. A single page of charts drawn from StatsBomb's free event data.
 
 **Live site:** https://dinusanth12.github.io/big-nights/
 
 ## What's on it
 
+- **The squad.** A team sheet of favourites from both clubs: Isak, Wirtz, Szoboszlai, Nyoni and Van Dijk for Liverpool, Yamal and Raphinha for Barcelona, with Messi and Neymar on the bench as legends. Tap a player for his scouting file: every number per 90 minutes, set against everyone who played his position at the same tournaments, his shot map, and his least likely goal. StatsBomb's free data stops short of the current season, so the files use World Cups 2018 and 2022, Euros 2020 and 2024, the 2024 Copa América and Leverkusen's unbeaten 2023/24 for Wirtz. A head to head puts any two side by side.
 - **Seven finals.** Every European Cup and Champions League final the two clubs played that StatsBomb has released: Istanbul 2005, Athens 2007, Rome 2009, Wembley 2011, Berlin 2015, Kyiv 2018 and Madrid 2019. Each one gets a shot map, an expected goals race minute by minute, and the passing network of the Liverpool or Barcelona starting eleven up to their first substitution.
 - **Messi in La Liga.** All of his league shots for Barcelona from 2004/05 to 2020/21. A season chart sets his goals against his xG, penalties left out, and a shot map shows any single season or the whole run.
 - **Liverpool 2015/16.** The season Jürgen Klopp took over from Brendan Rodgers, eight games in. xG for and against, averaged over six games at a time, with the handover marked, and the before and after numbers worked out from the data.
@@ -18,8 +19,10 @@ Hover any shot or minute for the detail. The page works in light and dark mode.
 
 ```
 scripts/fetch.mjs   reads StatsBomb's public repository, caches files in .cache/statsbomb
-scripts/build.mjs   checks the numbers, renders dist/index.html with inline SVG charts
+scripts/build.mjs   checks the numbers, scouts five tournaments, renders dist/index.html
 src/stats.js        shots, goals, xG race, passing networks, season rollups
+src/scout.js        minutes from lineups, per-90 counts, position groups, peer sets
+src/squadpage.js    the board, the scouting files and the head to head
 src/svg.js          the chart drawing: pitch, shot maps, race, network, season charts
 src/page.js         page copy and layout
 site/               stylesheet and the small script for tooltips and pickers
@@ -42,8 +45,8 @@ Liverpool red, Barcelona blue and a neutral grey for the opposition, with separa
 ## Run it yourself
 
 ```
-npm test          # 18 tests on fixture data, no network needed
-npm run build     # first run downloads about 570 match files, then writes dist/
+npm test          # 25 tests on fixture data, no network needed
+npm run build     # first run downloads about 870 match files, then writes dist/
 ```
 
 Open `dist/index.html` in a browser, or serve the folder with any static server.

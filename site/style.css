@@ -84,3 +84,38 @@ summary { cursor: pointer; color: var(--muted); }
 footer { height: 60px; }
 
 #tip { position: fixed; z-index: 10; pointer-events: none; max-width: 300px; padding: 6px 9px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 0.85rem; line-height: 1.35; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+
+/* The squad: board, scouting files, head to head. */
+.squad-wrap { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; gap: 24px; align-items: start; }
+@media (max-width: 899px) { .squad-wrap { grid-template-columns: 1fr; } .board { max-width: 340px; margin: 0 auto; display: block; } }
+.board { width: 100%; height: auto; position: sticky; top: 12px; }
+.board .pitch-line { stroke-width: 0.35; vector-effect: none; }
+.chip circle { fill: var(--club); stroke: var(--bg); stroke-width: 0.8; }
+.chip-empty circle { fill: var(--bg); stroke: var(--club); stroke-dasharray: 1.4 1; }
+.chip-initial { fill: var(--bg); font-size: 4.4px; font-weight: 700; pointer-events: none; }
+.chip-empty .chip-initial { fill: var(--club); }
+.chip-name { fill: var(--ink); font-size: 4px; font-weight: 600; paint-order: stroke; stroke: var(--pitch); stroke-width: 1.4px; stroke-linejoin: round; }
+.chip-link { cursor: pointer; }
+.chip-link.on circle, .chip-link:hover circle, .chip-link:focus-visible circle { stroke: var(--ink); stroke-width: 1.2; }
+.bench-label { fill: var(--muted); font-size: 3.4px; letter-spacing: 0.12em; }
+.bench-line { stroke: var(--grid); stroke-width: 0.4; }
+.scout h3 { margin-top: 0; }
+.strips { width: 100%; height: auto; }
+.strips .metric, .strips .metric-val { font-size: 14px; }
+.strips { max-width: 560px; }
+.strips .metric-val { font-weight: 700; }
+.strip-base { stroke: var(--grid); stroke-width: 1; }
+.peer { fill: var(--muted); fill-opacity: 0.35; }
+.peer:hover { fill-opacity: 1; }
+.median { stroke: var(--ink); stroke-width: 2; }
+.fav { stroke-width: 2; }
+.h2h-pick { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 12px; }
+.h2h-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.h2h-table td, .h2h-table th { padding: 5px 6px; border-bottom: 1px solid var(--grid); font-size: 0.92rem; }
+.h2h-table th.lfc, .h2h-table th.fcb { color: var(--club); }
+.h2h-table td:first-child, .h2h-table td:last-child, .h2h-table th:first-child, .h2h-table th:last-child { width: 4.5em; }
+.h2h-mid { text-align: center; color: var(--muted); width: 34%; }
+.bar-cell { position: relative; }
+.bar-cell .bar { display: block; height: 12px; background: var(--club); border-radius: 0 4px 4px 0; }
+.bar-cell.left .bar { margin-left: auto; border-radius: 4px 0 0 4px; }
+.scout .pitch-chart { max-width: 440px; }
