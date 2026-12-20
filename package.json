@@ -1,0 +1,14 @@
+{
+  "name": "big-nights",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Liverpool and Barcelona, shot by shot: seven Champions League finals, Messi's La Liga shots and Liverpool's 2015/16 season from StatsBomb open data.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "fetch": "node scripts/fetch.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "license": "MIT"
+}
