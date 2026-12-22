@@ -1,6 +1,6 @@
 # Big Nights — the rework
 
-*Reworked 2026-12-22. This replaces the old "scouting room" framing. It is the research and the wishlist in one place; nothing here is built or published yet.*
+*Reworked 2026-12-22. This replaces the old "scouting room" framing. BUILT AND SHIPPED 2026-12-22 (commit 4d0cb10): the four-mode game is live at https://dinusanth12.github.io/big-nights/ on the free StatsBomb data. This file is kept as the design record.*
 
 ## The new idea, one line
 
