@@ -136,3 +136,202 @@
     drawH2H();
   }
 })();
+
+// The game: the side you watch now against the greatest version of the club, four modes in order.
+// Every number was decided at build time (src/game.js, src/modes.js, both tested) and shipped in the
+// club block's data-game JSON; this only renders those numbers and tracks what the user chooses.
+(() => {
+  const section = document.getElementById("game");
+  if (!section) return;
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const num = (v, pct) => (v === null || v === undefined ? "n/a" : pct ? `${Math.round(v * 100)}%` : String(v));
+  const leadWord = { now: "the side you watch now", peak: "the best-ever version", tie: "a tie", na: "" };
+
+  const blocks = [...section.querySelectorAll(".club-game")];
+  const picks = [...section.querySelectorAll(".club-pick")];
+
+  function renderNowOrNever(g, body) {
+    body.replaceChildren();
+    const intro = el("p", "mode-note", `${g.duels.length} shirts the data can decide. Reveal each, then read the headline.`);
+    body.append(intro);
+    let revealed = 0;
+    const headline = section.querySelector(`.club-game[data-club="${g.club}"] .game-headline`);
+    const setHeadline = () => {
+      if (revealed < g.duels.length) {
+        headline.textContent = `Revealed ${revealed} of ${g.duels.length} shirts...`;
+        return;
+      }
+      const h = g.headline;
+      const verb = h.now > h.peak ? "takes" : h.now < h.peak ? "trails" : "splits";
+      headline.textContent = `The side you watch now ${verb} ${h.now} of ${h.shirts} shirts against ${g.peakName} (${h.peak} to the legends${h.ties ? `, ${h.ties} level` : ""}).`;
+    };
+    setHeadline();
+    for (const d of g.duels) {
+      const card = el("div", "duel");
+      const head = el("div", "duel-head");
+      head.append(el("span", "duel-slot", d.label), el("span", "duel-vs", `${d.nowName} now vs ${d.peakName} (${d.era})`));
+      card.append(head);
+      const btn = el("button", "reveal", "Who takes the shirt?");
+      const out = el("div", "duel-out");
+      out.hidden = true;
+      btn.addEventListener("click", () => {
+        if (!out.hidden) return;
+        const table = el("table", "duel-table");
+        const hr = el("tr");
+        hr.append(el("th", "", "per 90"), el("th", "num", "now"), el("th", "num", "legend"), el("th", "", ""));
+        table.append(hr);
+        for (const m of d.metrics) {
+          const tr = el("tr");
+          const mark = m.lead === "now" ? "now" : m.lead === "peak" ? "peak" : "";
+          tr.append(el("td", "", m.label), el("td", `num ${m.lead === "now" ? "won" : ""}`, num(m.now, m.pct)), el("td", `num ${m.lead === "peak" ? "won" : ""}`, num(m.peak, m.pct)), el("td", "lead", m.lead === "tie" ? "level" : m.lead === "now" ? "now" : "legend"));
+          table.append(tr);
+        }
+        out.append(table);
+        const line = el("p", `duel-verdict ${d.winner}`, d.winner === "tie" ? `Level: ${d.nowWins} each.` : `This shirt goes to ${leadWord[d.winner]} (${d.winner === "now" ? d.nowWins : d.peakWins} of the ${d.metrics.length} numbers).`);
+        out.append(line);
+        out.hidden = false;
+        card.classList.add("revealed", d.winner);
+        btn.remove();
+        revealed += 1;
+        setHeadline();
+      });
+      card.append(btn, out);
+      body.append(card);
+    }
+  }
+
+  function renderGuess(block, g, body) {
+    body.replaceChildren();
+    // Pick one side to show (rotates by day so a reload is not always the same one).
+    const idx = new Date().getDate() % g.sides.length;
+    const shown = g.sides[idx];
+    const charts = [...block.querySelectorAll(".side-chart")];
+    for (const c of charts) c.hidden = c.dataset.side !== shown.key;
+    body.append(el("p", "mode-note", "One of this club's sides, names stripped. Read the shape and the shots below, then call it."));
+    const opts = el("div", "guess-opts");
+    let done = false;
+    const result = el("p", "guess-result");
+    result.hidden = true;
+    for (const opt of g.sides) {
+      const b = el("button", "guess-opt", opt.name);
+      b.addEventListener("click", () => {
+        if (done) return;
+        done = true;
+        const correct = opt.key === shown.key;
+        const eraRight = opt.era === shown.era;
+        b.classList.add(correct ? "right" : "wrong");
+        opts.querySelectorAll("button").forEach((x) => {
+          x.disabled = true;
+          if (x.textContent === shown.name) x.classList.add("answer");
+        });
+        const reveal = `It was ${shown.name}, against ${shown.opponent}, ${shown.date}.`;
+        result.textContent = correct
+          ? `Right. ${reveal}`
+          : eraRight
+            ? `Not quite, but you called the era right (${shown.era === "peak" ? "a peak side" : "the current side"}). ${reveal}`
+            : `Missed. ${reveal}`;
+        result.className = `guess-result ${correct ? "right" : eraRight ? "near" : "wrong"}`;
+        result.hidden = false;
+      });
+      opts.append(b);
+    }
+    body.append(opts, result);
+  }
+
+  function renderPeakXI(g, body) {
+    body.replaceChildren();
+    body.append(el("p", "mode-note", "For each shirt, keep the current player or bring back the legend. Each change trades per-90 gains for losses."));
+    const chosen = new Map(g.xi.map((s) => [s.label, "peak"])); // start on the canonical peak side
+    const tally = el("p", "xi-tally", "");
+    const draw = () => {
+      let changed = 0;
+      for (const v of chosen.values()) if (v === "now") changed += 1;
+      tally.textContent = changed === 0 ? "You have the peak side, on script." : `You changed ${changed} of ${g.xi.length} shirts from the peak side.`;
+    };
+    for (const s of g.xi) {
+      const card = el("div", "xi-shirt");
+      card.append(el("span", "xi-slot", s.label));
+      const seg = el("div", "xi-toggle");
+      const bNow = el("button", "xi-opt", s.nowName);
+      const bPeak = el("button", "xi-opt on", `${s.peakName} (peak)`);
+      const detail = el("div", "xi-detail");
+      const showDetail = (pick) => {
+        detail.replaceChildren();
+        if (pick === "peak") {
+          detail.append(el("p", "xi-line", "On script: the legend stays."));
+          return;
+        }
+        const list = el("ul", "xi-trade");
+        for (const r of s.gains) list.append(el("li", "gain", `+${num(r.delta, r.pct)} ${r.label}`));
+        for (const r of s.losses) list.append(el("li", "loss", `${num(r.delta, r.pct)} ${r.label}`));
+        if (!s.gains.length && !s.losses.length) list.append(el("li", "", "No measurable change on this shirt's numbers."));
+        detail.append(el("p", "xi-line", `${s.nowName} in, ${s.peakName} out:`), list);
+      };
+      const pickIt = (pick) => {
+        chosen.set(s.label, pick);
+        bNow.classList.toggle("on", pick === "now");
+        bPeak.classList.toggle("on", pick === "peak");
+        showDetail(pick);
+        draw();
+      };
+      bNow.addEventListener("click", () => pickIt("now"));
+      bPeak.addEventListener("click", () => pickIt("peak"));
+      seg.append(bNow, bPeak);
+      card.append(seg, detail);
+      body.append(card);
+      showDetail("peak");
+    }
+    body.append(tally);
+    draw();
+  }
+
+  function renderVerdict(g, body) {
+    body.replaceChildren();
+    const btn = el("button", "reveal", "Reveal the verdict");
+    const out = el("div", "verdict-out");
+    out.hidden = true;
+    btn.addEventListener("click", () => {
+      if (!out.hidden) return;
+      const table = el("table", "verdict-table");
+      const hr = el("tr");
+      hr.append(el("th", "", "team number"), el("th", "num", "now"), el("th", "num", "peak"), el("th", "", ""));
+      table.append(hr);
+      for (const r of g.verdict.rows) {
+        const tr = el("tr");
+        tr.append(el("td", "", r.label), el("td", `num ${r.lead === "now" ? "won" : ""}`, num(r.now, r.pct)), el("td", `num ${r.lead === "peak" ? "won" : ""}`, num(r.peak, r.pct)), el("td", "lead", r.lead === "tie" ? "level" : r.lead === "now" ? "now" : "peak"));
+        table.append(tr);
+      }
+      out.append(table, el("p", "verdict-line", g.verdict.line));
+      out.hidden = false;
+      btn.remove();
+    });
+    body.append(btn, out);
+  }
+
+  function renderClub(block) {
+    const g = JSON.parse(block.dataset.game);
+    renderNowOrNever(g, block.querySelector('[data-mode="now-or-never"] .mode-body'));
+    renderGuess(block, g, block.querySelector('[data-mode="guess-the-side"] .mode-body'));
+    renderPeakXI(g, block.querySelector('[data-mode="peak-xi"] .mode-body'));
+    renderVerdict(g, block.querySelector('[data-mode="the-verdict"] .mode-body'));
+    block.dataset.rendered = "1";
+  }
+
+  function show(club) {
+    for (const b of blocks) {
+      const on = b.dataset.club === club;
+      b.hidden = !on;
+      if (on && !b.dataset.rendered) renderClub(b);
+    }
+    for (const p of picks) p.setAttribute("aria-pressed", String(p.dataset.club === club));
+  }
+  if (blocks.length) {
+    show(blocks[0].dataset.club);
+    for (const p of picks) p.addEventListener("click", () => show(p.dataset.club));
+  }
+})();

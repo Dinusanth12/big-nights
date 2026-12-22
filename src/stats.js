@@ -241,6 +241,42 @@ export function clubMatches(matches, events, club) {
     });
 }
 
+/**
+ * One match's team-level totals for The Verdict, for the team named `team`: shots and non-penalty
+ * xG, goals (penalties included, so it reads like a scoreline not an xG model), pressures as a
+ * pressing proxy, and open-play passes that tried to enter the final third (x >= 80) with how many
+ * arrived. Set pieces are left out of the pass count, as in the scouting maths. Shootouts (period 5)
+ * count toward nothing. Pure: pass it one match's events.
+ */
+export function teamMatchTotals(events, team) {
+  const t = { shots: 0, npxg: 0, npGoals: 0, penGoals: 0, pressures: 0, finalThirdPasses: 0, finalThirdPassesDone: 0 };
+  const SET_PIECES = new Set(["Corner", "Free Kick", "Throw-in", "Goal Kick", "Kick Off"]);
+  for (const e of events) {
+    if (e.team?.name !== team || e.period >= SHOOTOUT) continue;
+    const name = e.type?.name;
+    if (name === "Shot" && e.shot) {
+      const pen = e.shot.type?.name === "Penalty";
+      const goal = e.shot.outcome?.name === "Goal";
+      t.shots++;
+      if (pen) {
+        if (goal) t.penGoals++;
+      } else {
+        t.npxg += e.shot.statsbomb_xg || 0;
+        if (goal) t.npGoals++;
+      }
+    } else if (name === "Pass" && e.pass) {
+      if (SET_PIECES.has(e.pass.type?.name)) continue;
+      const into = (e.pass.end_location?.[0] ?? 0) >= 80 && (e.location?.[0] ?? 0) < 80;
+      if (!into) continue;
+      t.finalThirdPasses++;
+      if (!e.pass.outcome) t.finalThirdPassesDone++;
+    } else if (name === "Pressure") {
+      t.pressures++;
+    }
+  }
+  return t;
+}
+
 /** Trailing mean over up to n values (shorter at the start, so the line starts at match one). */
 export function rolling(values, n) {
   return values.map((_, i) => {

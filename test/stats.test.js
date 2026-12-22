@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  clubMatches, endMinute, finalSummary, goalsOf, minuteLabel, nicknames, passNetwork, playerSeasons, rolling, shootoutOf, shortName, shotsOf, xgRace,
+  clubMatches, endMinute, finalSummary, goalsOf, minuteLabel, nicknames, passNetwork, playerSeasons, rolling, shootoutOf, shortName, shotsOf, teamMatchTotals, xgRace,
 } from "../src/stats.js";
 import { AWAY, HOME, lineups, match, matchEvents } from "./fixtures.js";
 
@@ -96,6 +96,21 @@ test("playerSeasons counts only games the player was in, and splits penalties", 
 test("clubMatches reads the club's side and the manager", () => {
   const rows = clubMatches([match(1)], new Map([[1, matchEvents()]]), AWAY);
   assert.deepEqual(rows[0], { date: "2005-05-25", opponent: HOME, venue: "A", gf: 1, ga: 2, result: "L", xgf: 0.88, xga: 0.4, manager: "Other Manager" });
+});
+
+test("teamMatchTotals: goals with penalties, pressing proxy, and passes into the final third", () => {
+  const t = teamMatchTotals(matchEvents(), HOME);
+  assert.equal(t.shots, 1, "only the Reds' open-play goal is a Reds shot");
+  assert.equal(t.npGoals, 1);
+  close(t.npxg, 0.4);
+  assert.equal(t.penGoals, 0, "the Reds took no penalty");
+  // Two Reds passes reach into the final third (x>=80): one completed to [80,40], one incomplete to [90,40].
+  assert.equal(t.finalThirdPasses, 2);
+  assert.equal(t.finalThirdPassesDone, 1, "the incomplete one does not arrive");
+  const a = teamMatchTotals(matchEvents(), AWAY);
+  assert.equal(a.penGoals, 1, "the Blues scored the penalty");
+  assert.equal(a.npGoals, 0);
+  assert.equal(a.shots, 2, "the saved shot and the penalty, but not the shootout kick");
 });
 
 test("rolling and shortName", () => {

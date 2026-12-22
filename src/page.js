@@ -2,6 +2,7 @@
 import { minuteLabel, shortName } from "./stats.js";
 import { networkChart, raceChart, seasonChart, seasonLine, seasonShotMap, shotMap } from "./svg.js";
 import { squadSection } from "./squadpage.js";
+import { gameSection } from "./gamepage.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
@@ -125,23 +126,28 @@ ${seasonLine(rows, { club: "Liverpool", change })}
 </section>`;
 }
 
-export function renderPage({ finals, messi, lfc, scout = null, built, repoUrl = "" }) {
+export function renderPage({ finals, messi, lfc, scout = null, game = null, built, repoUrl = "" }) {
+  const lede = game
+    ? "The side you watch now against the greatest version your club ever fielded, played as a game. Then the receipts: seven finals, every Messi league shot, and the season Klopp arrived. Every dot is a shot, sized by its expected goals (xG): the share of shots from that spot, in that situation, that an average player scores."
+    : "Liverpool and Barcelona, shot by shot. Every dot on this page is a shot, sized by its expected goals (xG): the share of shots from that spot, in that situation, that an average player scores.";
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Big Nights: Liverpool and Barcelona, shot by shot</title>
-<meta name="description" content="A Liverpool and Barcelona fan's scouting room: player files for Yamal, Wirtz, Van Dijk, Messi and more, seven Champions League finals and Liverpool's 2015/16 season, from StatsBomb open data.">
+<title>Big Nights: the side you watch now against the greatest version of your club</title>
+<meta name="description" content="A game for Liverpool and Barcelona fans: the current side against the greatest version each club ever fielded, from StatsBomb open data. Then the receipts: seven Champions League finals, Messi's La Liga shots and Liverpool's 2015/16 season.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
 <h1>Big Nights</h1>
-<p class="lede">Liverpool and Barcelona, shot by shot. Every dot on this page is a shot, sized by its expected goals (xG): the share of shots from that spot, in that situation, that an average player scores.</p>
-<nav>${scout ? '<a href="#squad">The squad</a>' : ""}<a href="#finals">Seven finals</a><a href="#messi">Messi in La Liga</a><a href="#klopp">Liverpool 2015/16</a><a href="#about">About the data</a></nav>
+<p class="lede">${lede}</p>
+<nav>${game ? '<a href="#game">The game</a>' : ""}${scout ? '<a href="#squad">The squad</a>' : ""}<a href="#finals">Seven finals</a><a href="#messi">Messi in La Liga</a><a href="#klopp">Liverpool 2015/16</a><a href="#about">About the data</a></nav>
 </header>
 <main>
+${game ? gameSection(game) : ""}
+${game ? '<section id="receipts-intro"><h2>The receipts</h2><p>Where the game gets its big nights: the finals these two clubs played, every league shot Messi took for Barcelona, and the season Klopp walked into at Liverpool.</p></section>' : ""}
 ${scout ? squadSection(scout) : ""}
 ${finalsSection(finals)}
 ${messiSection(messi)}
