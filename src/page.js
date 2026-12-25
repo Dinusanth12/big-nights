@@ -2,11 +2,17 @@
 import { minuteLabel, shortName } from "./stats.js";
 import { networkChart, raceChart, seasonChart, seasonLine, seasonShotMap, shotMap } from "./svg.js";
 import { squadSection } from "./squadpage.js";
-import { gameSection } from "./gamepage.js";
+import { draftSection } from "./draftpage.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
 const f2 = (x) => x.toFixed(2);
+// English ordinal: 1st, 2nd, 3rd, 4th... 21st, 22nd, 23rd. The teens (11th-13th) all take "th".
+const ordinal = (n) => {
+  const t = n % 100;
+  const suffix = t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th";
+  return `${n}${suffix}`;
+};
 
 // Where each final was played, and one line on how it went. Facts only; the numbers on the
 // page come from the data.
@@ -46,7 +52,7 @@ export function finalPanel(f) {
   const year = f.date.slice(0, 4);
   const xgLine = `On expected goals it finished ${f.club} ${f1(f.race[f.club].total)}, ${f.opponent} ${f1(f.race[f.opponent].total)}.`;
   const subNote = f.network.until < f.end - 1
-    ? `From kick-off to ${f.club}'s first substitution, in the ${Math.floor(f.network.until) + 1}th minute.`
+    ? `From kick-off to ${f.club}'s first substitution, in the ${ordinal(Math.floor(f.network.until) + 1)} minute.`
     : `${f.club} made no substitution, so this covers the whole match.`;
   return `<article class="final ${CLUB_CLASS[f.club] ?? "lfc"}" id="final-${f.id}" data-final="${f.id}">
 <h3>${esc(n.city)} ${year}: ${esc(scoreLine(f))}</h3>
@@ -126,9 +132,9 @@ ${seasonLine(rows, { club: "Liverpool", change })}
 </section>`;
 }
 
-export function renderPage({ finals, messi, lfc, scout = null, game = null, built, repoUrl = "" }) {
-  const lede = game
-    ? "The side you watch now against the greatest version your club ever fielded, played as a game. Then the receipts: seven finals, every Messi league shot, and the season Klopp arrived. Every dot is a shot, sized by its expected goals (xG): the share of shots from that spot, in that situation, that an average player scores."
+export function renderPage({ finals, messi, lfc, scout = null, draft = null, built, repoUrl = "" }) {
+  const lede = draft
+    ? "Draft an all-time XI, one shirt at a time, from real players rated only on what they did in StatsBomb open data. Then the receipts: seven finals, every Messi league shot, and the season Klopp arrived. Every dot is a shot, sized by its expected goals (xG): the share of shots from that spot, in that situation, that an average player scores."
     : "Liverpool and Barcelona, shot by shot. Every dot on this page is a shot, sized by its expected goals (xG): the share of shots from that spot, in that situation, that an average player scores.";
   return `<!doctype html>
 <html lang="en">
@@ -143,11 +149,11 @@ export function renderPage({ finals, messi, lfc, scout = null, game = null, buil
 <header>
 <h1>Big Nights</h1>
 <p class="lede">${lede}</p>
-<nav>${game ? '<a href="#game">The game</a>' : ""}${scout ? '<a href="#squad">The squad</a>' : ""}<a href="#finals">Seven finals</a><a href="#messi">Messi in La Liga</a><a href="#klopp">Liverpool 2015/16</a><a href="#about">About the data</a></nav>
+<nav>${draft ? '<a href="#game">The draft</a>' : ""}${scout ? '<a href="#squad">The squad</a>' : ""}<a href="#finals">Seven finals</a><a href="#messi">Messi in La Liga</a><a href="#klopp">Liverpool 2015/16</a><a href="#about">About the data</a></nav>
 </header>
 <main>
-${game ? gameSection(game) : ""}
-${game ? '<section id="receipts-intro"><h2>The receipts</h2><p>Where the game gets its big nights: the finals these two clubs played, every league shot Messi took for Barcelona, and the season Klopp walked into at Liverpool.</p></section>' : ""}
+${draft ? draftSection(draft) : ""}
+${draft ? '<section id="receipts-intro"><h2>The receipts</h2><p>Where the draft gets its big nights: the finals these two clubs played, every league shot Messi took for Barcelona, and the season Klopp walked into at Liverpool.</p></section>' : ""}
 ${scout ? squadSection(scout) : ""}
 ${finalsSection(finals)}
 ${messiSection(messi)}
@@ -160,7 +166,7 @@ ${lfcSection(lfc)}
 </section>
 </main>
 <div id="tip" role="status" hidden></div>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
 `;

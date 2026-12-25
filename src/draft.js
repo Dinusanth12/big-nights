@@ -1,0 +1,170 @@
+// The draft game, built on the scouting records: a pool of real players by position, each with a
+// data-backed overall from his percentile on that position's per-90 metrics, plus the draft
+// mechanics (candidates per slot, chemistry links, squad rating). Pure functions; build.mjs feeds
+// the records in and the page ships the pool, so no StatsBomb data is touched in the browser.
+import { PROFILE, mainGroup, value } from "./scout.js";
+
+// Pitch slots per formation. x,y are percentages of the pitch (0,0 = our goal line, left corner;
+// y grows up the pitch toward the opponent). group is the scouting group the slot drafts from.
+const GK = { group: "gk", label: "GK", x: 50, y: 6 };
+const fb = (label, x) => ({ group: "fb", label, x, y: 24 });
+const cb = (label, x) => ({ group: "cb", label, x, y: 18 });
+const cm = (label, x, y = 50) => ({ group: "cm", label, x, y });
+const am = (label, x, y) => ({ group: "am", label, x, y });
+const fw = (label, x, y = 90) => ({ group: "fw", label, x, y });
+
+export const FORMATIONS = {
+  "4-3-3": [
+    GK,
+    fb("LB", 14), cb("LCB", 36), cb("RCB", 64), fb("RB", 86),
+    cm("LCM", 28, 46), cm("CM", 50, 40), cm("RCM", 72, 46),
+    am("LW", 16, 82), fw("ST", 50), am("RW", 84, 82),
+  ],
+  "4-2-3-1": [
+    GK,
+    fb("LB", 14), cb("LCB", 36), cb("RCB", 64), fb("RB", 86),
+    cm("LDM", 36, 38), cm("RDM", 64, 38),
+    am("LAM", 20, 64), am("CAM", 50, 60), am("RAM", 80, 64),
+    fw("ST", 50),
+  ],
+  "4-4-2": [
+    GK,
+    fb("LB", 14), cb("LCB", 36), cb("RCB", 64), fb("RB", 86),
+    am("LM", 14, 54), cm("LCM", 38, 48), cm("RCM", 62, 48), am("RM", 86, 54),
+    fw("LS", 38, 88), fw("RS", 62, 88),
+  ],
+};
+
+export const DEFAULT_FORMATION = "4-3-3";
+
+/** Deterministic PRNG (mulberry32) so a seed replays the same draft and tests are stable. */
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Fraction of peer values strictly below v (0..1); ties count as half so a median sits near 0.5.
+function percentile(v, sorted) {
+  if (!Number.isFinite(v) || !sorted.length) return 0.5;
+  let below = 0;
+  let equal = 0;
+  for (const x of sorted) {
+    if (x < v) below++;
+    else if (x === v) equal++;
+  }
+  return (below + equal / 2) / sorted.length;
+}
+
+/**
+ * One scouting record per player, keeping the tournament where he played the most minutes, grouped
+ * by the position he mostly played. Only records with at least minMinutes are kept so a one-cameo
+ * player does not top the charts on a fluke.
+ */
+export function poolRecords(records, { minMinutes = 450 } = {}) {
+  const best = new Map();
+  for (const r of records) {
+    if (r.minutes < minMinutes) continue;
+    const prev = best.get(r.id);
+    if (!prev || r.minutes > prev.minutes) best.set(r.id, r);
+  }
+  return [...best.values()];
+}
+
+/**
+ * The draft pool: for each position group, every eligible player with a 0-99 overall. The overall
+ * is the player's mean percentile across that group's profile metrics, scaled so a dead-average
+ * player sits near the middle. Everything is measured against the other players in the same group,
+ * so it is a real ranking of this data, never an invented number.
+ */
+export function buildPool(records, opts = {}) {
+  const recs = poolRecords(records, opts);
+  const byGroup = { gk: [], cb: [], fb: [], cm: [], am: [], fw: [] };
+  for (const r of recs) byGroup[mainGroup(r.byGroup)]?.push(r);
+
+  const pool = { gk: [], cb: [], fb: [], cm: [], am: [], fw: [] };
+  for (const [group, grp] of Object.entries(byGroup)) {
+    const keys = PROFILE[group] || [];
+    const sorted = {};
+    for (const k of keys) sorted[k] = grp.map((r) => value(r, k)).filter(Number.isFinite).sort((a, b) => a - b);
+    for (const r of grp) {
+      const metrics = {};
+      let sum = 0;
+      for (const k of keys) {
+        const v = value(r, k);
+        metrics[k] = v;
+        sum += percentile(v, sorted[k]);
+      }
+      const raw = keys.length ? sum / keys.length : 0.5;
+      pool[group].push({
+        id: r.id,
+        name: r.name,
+        team: r.team,
+        tournament: r.tournament,
+        group,
+        minutes: Math.round(r.minutes),
+        ovr: Math.max(50, Math.min(99, Math.round(50 + raw * 49))),
+        metrics,
+      });
+    }
+    pool[group].sort((a, b) => b.ovr - a.ovr);
+  }
+  return pool;
+}
+
+/**
+ * n candidates for a slot, sampled from the group without repeating a player already drafted.
+ * Sampling is weighted by overall (squared) so stars show up often enough to feel like a real
+ * draft, but any eligible player can appear.
+ */
+export function candidatesFor(pool, group, n, rand, takenIds = new Set()) {
+  const avail = (pool[group] || []).filter((p) => !takenIds.has(p.id));
+  const picks = [];
+  const bag = avail.slice();
+  while (picks.length < n && bag.length) {
+    const weights = bag.map((p) => (p.ovr - 45) ** 2);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let t = rand() * total;
+    let i = 0;
+    while (i < bag.length - 1 && (t -= weights[i]) > 0) i++;
+    picks.push(bag[i]);
+    bag.splice(i, 1);
+  }
+  return picks;
+}
+
+/**
+ * Chemistry links across a drafted XI. A pair of players links if they played for the same club or
+ * appeared at the same tournament; chemistry is the share of possible pairs that link, 0-100.
+ */
+export function chemistry(xi) {
+  const picked = xi.filter(Boolean);
+  if (picked.length < 2) return { score: 0, links: 0 };
+  let links = 0;
+  for (let i = 0; i < picked.length; i++) {
+    for (let j = i + 1; j < picked.length; j++) {
+      const a = picked[i];
+      const b = picked[j];
+      if (a.team === b.team || a.tournament === b.tournament) links++;
+    }
+  }
+  const pairs = (picked.length * (picked.length - 1)) / 2;
+  return { score: Math.round((links / pairs) * 100), links };
+}
+
+/**
+ * The squad's rating: the mean overall of the drafted players plus a small chemistry bonus (up to
+ * +4 at full chemistry). Only counts filled slots, so a half-built squad still reads honestly.
+ */
+export function squadRating(xi) {
+  const picked = xi.filter(Boolean);
+  if (!picked.length) return { base: 0, chem: 0, rating: 0 };
+  const base = picked.reduce((a, p) => a + p.ovr, 0) / picked.length;
+  const chem = chemistry(xi).score;
+  return { base: Math.round(base), chem, rating: Math.round(base + (chem / 100) * 4) };
+}

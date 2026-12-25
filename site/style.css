@@ -120,50 +120,44 @@ footer { height: 60px; }
 .bar-cell.left .bar { margin-left: auto; border-radius: 4px 0 0 4px; }
 .scout .pitch-chart { max-width: 440px; }
 
-/* The game: club picker, four modes, reveals. Colours follow --club like the rest of the page. */
-.club-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 16px 0 8px; }
-.club-pick { text-align: left; padding: 12px 14px; border: 1px solid var(--grid); border-left: 4px solid var(--club); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; display: grid; gap: 2px; }
-.club-pick[aria-pressed="true"] { outline: 2px solid var(--club); outline-offset: 1px; }
-.club-pick:focus-visible { outline: 2px solid var(--ink); }
-.club-pick-name { font-weight: 700; font-size: 1.05rem; }
-.club-pick-peak { font-size: 0.85rem; color: var(--muted); }
-.club-game { margin-top: 10px; }
-.game-current { color: var(--muted); font-size: 0.9rem; }
-.game-headline { font-size: 1.1rem; font-weight: 600; margin: 8px 0 4px; }
-.mode { border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
-.mode h3 { margin-top: 0; }
-.mode-note { color: var(--muted); font-size: 0.9rem; }
-.reveal, .guess-opt, .xi-opt { font: inherit; cursor: pointer; padding: 7px 12px; border: 1px solid var(--grid); border-radius: 6px; background: var(--card); color: var(--ink); }
-.reveal { border-left: 3px solid var(--club); }
-.reveal:hover, .guess-opt:hover:not(:disabled), .xi-opt:hover { border-color: var(--ink); }
-.duel { border-top: 1px solid var(--grid); padding: 10px 0; }
-.duel-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-.duel-slot { font-weight: 600; }
-.duel-vs { color: var(--muted); font-size: 0.9rem; }
-.duel.revealed.now { border-left: 3px solid var(--club); padding-left: 8px; }
-.duel.revealed.peak { border-left: 3px solid var(--opp); padding-left: 8px; }
-.duel-table, .verdict-table { width: 100%; font-size: 0.9rem; }
-.duel-table .won, .verdict-table .won { font-weight: 700; color: var(--club); }
-.lead { color: var(--muted); font-size: 0.85rem; }
-.duel-verdict { font-weight: 600; margin: 6px 0 2px; }
-.duel-verdict.now { color: var(--club); }
-.guess-opts { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-.guess-opt.right, .guess-opt.answer { border-color: var(--club); color: var(--club); font-weight: 600; }
-.guess-opt.wrong { border-color: var(--opp); color: var(--opp); }
-.guess-opt:disabled { opacity: 0.8; cursor: default; }
-.guess-result { font-weight: 600; }
-.guess-result.right { color: var(--club); }
-.guess-result.wrong { color: var(--opp); }
-.side-chart .pitch-chart { max-width: 520px; }
-.xi-shirt { border-top: 1px solid var(--grid); padding: 10px 0; }
-.xi-slot { font-weight: 600; display: block; margin-bottom: 6px; }
-.xi-toggle { display: inline-flex; gap: 0; border: 1px solid var(--grid); border-radius: 6px; overflow: hidden; }
-.xi-toggle .xi-opt { border: 0; border-radius: 0; background: var(--bg); }
-.xi-toggle .xi-opt.on { background: var(--club); color: var(--bg); font-weight: 600; }
-.xi-detail { margin-top: 8px; }
-.xi-line { margin: 4px 0; font-size: 0.9rem; color: var(--muted); }
-.xi-trade { margin: 2px 0; padding-left: 20px; font-size: 0.9rem; }
-.xi-trade .gain { color: var(--club); }
-.xi-trade .loss { color: var(--opp); }
-.xi-tally { font-weight: 600; margin-top: 10px; }
-.verdict-line { font-weight: 600; font-size: 1.05rem; margin-top: 10px; }
+/* The draft: formation picker, pitch and candidate panel. */
+.draft-controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin: 16px 0; }
+.formation-picks { display: flex; gap: 8px; flex-wrap: wrap; }
+.formation-pick, .draft-btn { font: inherit; cursor: pointer; padding: 7px 14px; border: 1px solid var(--grid); border-radius: 6px; background: var(--card); color: var(--ink); }
+.formation-pick[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; font-weight: 600; }
+.formation-pick:hover, .draft-btn:hover { border-color: var(--ink); }
+.draft-actions { display: flex; gap: 8px; }
+.draft-btn.ghost { color: var(--muted); }
+.draft-btn.small { font-size: 0.85rem; padding: 5px 10px; margin-top: 10px; }
+
+.draft-board { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .draft-board { grid-template-columns: 1fr; } }
+
+.pitch-wrap { display: flex; flex-direction: column; gap: 10px; }
+.pitch { position: relative; width: 100%; aspect-ratio: 3 / 4; background: linear-gradient(0deg, #1c7340, #2a9153); border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+.pitch::before { content: ""; position: absolute; inset: 5%; border: 2px solid rgba(255, 255, 255, 0.28); border-radius: 4px; pointer-events: none; }
+.pitch::after { content: ""; position: absolute; left: 5%; right: 5%; top: 50%; border-top: 1px dashed rgba(255, 255, 255, 0.22); pointer-events: none; }
+.slot { position: absolute; transform: translate(-50%, 50%); display: grid; justify-items: center; gap: 1px; width: 92px; padding: 5px 4px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; background: rgba(0, 0, 0, 0.42); color: #fff; font: inherit; cursor: pointer; text-align: center; }
+.slot.empty { background: rgba(0, 0, 0, 0.26); border-style: dashed; }
+.slot.active { outline: 2px solid #ffd45e; box-shadow: 0 0 0 4px rgba(255, 212, 94, 0.3); }
+.slot:hover { border-color: #fff; }
+.slot-pos { font-size: 0.68rem; letter-spacing: 0.05em; opacity: 0.85; }
+.slot-ovr { font-size: 1.1rem; font-weight: 800; color: #ffd45e; line-height: 1; }
+.slot-name { font-size: 0.74rem; font-weight: 600; max-width: 86px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-team { font-size: 0.6rem; opacity: 0.8; max-width: 86px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.squad-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0; padding: 10px 14px; border: 1px solid var(--grid); border-radius: 8px; background: var(--card); }
+.readout-rating { font-size: 1.8rem; font-weight: 800; color: var(--fcb); line-height: 1; }
+.readout-label { font-weight: 600; }
+.readout-chem { color: var(--muted); font-size: 0.9rem; width: 100%; }
+
+.draft-panel { border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px; min-height: 120px; }
+.draft-step { font-weight: 700; margin: 0 0 10px; }
+.draft-hint { color: var(--muted); }
+.cand-list { display: grid; gap: 8px; }
+.cand { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; cursor: pointer; padding: 10px 12px; border: 1px solid var(--grid); border-radius: 8px; background: var(--card); color: var(--ink); }
+.cand:hover { border-color: var(--ink); }
+.cand-ovr { font-size: 1.3rem; font-weight: 800; color: var(--fcb); min-width: 40px; text-align: center; }
+.cand-body { display: grid; gap: 1px; }
+.cand-name { font-weight: 600; }
+.cand-team, .cand-stat { color: var(--muted); font-size: 0.85rem; }
