@@ -2,7 +2,7 @@
 // data-backed overall from his percentile on that position's per-90 metrics, plus the draft
 // mechanics (candidates per slot, chemistry links, squad rating). Pure functions; build.mjs feeds
 // the records in and the page ships the pool, so no StatsBomb data is touched in the browser.
-import { PROFILE, mainGroup, value } from "./scout.js";
+import { PROFILE, eligibleGroups, mainGroup, value } from "./scout.js";
 
 // Pitch slots per formation. x,y are percentages of the pitch (0,0 = our goal line, left corner;
 // y grows up the pitch toward the opponent). group is the scouting group the slot drafts from.
@@ -107,6 +107,7 @@ export function buildPool(records, opts = {}) {
         team: r.team,
         tournament: r.tournament,
         group,
+        pos: eligibleGroups(r.byGroup),
         minutes: Math.round(r.minutes),
         ovr: Math.max(50, Math.min(99, Math.round(50 + raw * 49))),
         metrics,
@@ -118,14 +119,12 @@ export function buildPool(records, opts = {}) {
 }
 
 /**
- * n candidates for a slot, sampled from the group without repeating a player already drafted.
- * Sampling is weighted by overall (squared) so stars show up often enough to feel like a real
- * draft, but any eligible player can appear.
+ * n distinct players drawn from a list without repeating anyone already taken. Sampling is weighted
+ * by overall (squared) so stars show up often enough to feel like a real draft, but anyone can appear.
  */
-export function candidatesFor(pool, group, n, rand, takenIds = new Set()) {
-  const avail = (pool[group] || []).filter((p) => !takenIds.has(p.id));
+export function drawWeighted(list, n, rand, takenIds = new Set()) {
+  const bag = list.filter((p) => !takenIds.has(p.id));
   const picks = [];
-  const bag = avail.slice();
   while (picks.length < n && bag.length) {
     const weights = bag.map((p) => (p.ovr - 45) ** 2);
     const total = weights.reduce((a, b) => a + b, 0);
@@ -136,6 +135,29 @@ export function candidatesFor(pool, group, n, rand, takenIds = new Set()) {
     bag.splice(i, 1);
   }
   return picks;
+}
+
+/** n candidates for a slot, drawn from one position group (used by the CPU draft). */
+export function candidatesFor(pool, group, n, rand, takenIds = new Set()) {
+  return drawWeighted(pool[group] || [], n, rand, takenIds);
+}
+
+/** The whole pool as one flat list, for the position-agnostic reveal draft. */
+export function flatPool(pool) {
+  return Object.values(pool).flat();
+}
+
+/** How much an overall is docked when a player lines up away from a position he covers. */
+export const OOP_PENALTY = 6;
+
+/** Can this player line up in a slot's position group? */
+export function fit(player, slotGroup) {
+  return (player?.pos || [player?.group]).includes(slotGroup);
+}
+
+/** A player's effective overall in a given slot: full in position, docked out of position. */
+export function effectiveOvr(player, slotGroup) {
+  return fit(player, slotGroup) ? player.ovr : Math.max(50, player.ovr - OOP_PENALTY);
 }
 
 /**

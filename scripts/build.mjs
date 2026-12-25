@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { LOGO_FILE, cached, logo, pool } from "./fetch.mjs";
 import { shotsOf } from "../src/stats.js";
 import { CLUB_SEASON, SQUAD, STAT_KEYS, addInto, matchEnd, matchStats, minutesFrom, TOURNAMENTS } from "../src/scout.js";
-import { buildPool } from "../src/draft.js";
+import { rosterPool } from "../src/roster.js";
 import { renderPage } from "../src/page.js";
 
 /**
@@ -56,10 +56,12 @@ async function main() {
       repo: { type: "string", default: process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : "" },
     },
   });
-  const scout = await scoutAll(a.cache, { log: console.log });
+  // The draft now rates players on the curated prime roster (src/roster.js), so the build no longer
+  // has to scout every StatsBomb tournament to serve the game. We still pull the StatsBomb logo for
+  // the data credit the open-data agreement asks every published build to carry.
   await logo(a.cache);
-  console.log("Building the draft pool from the scouting records...");
-  const pool = buildPool(scout.records);
+  console.log("Building the draft pool from the curated prime roster...");
+  const pool = rosterPool();
   const counts = Object.entries(pool).map(([g, l]) => `${g} ${l.length}`).join(", ");
   const built = new Date().toISOString().slice(0, 10);
   await mkdir(a.out, { recursive: true });
@@ -67,7 +69,7 @@ async function main() {
   for (const f of ["style.css", "app.js"]) await copyFile(path.join("site", f), path.join(a.out, f));
   // The game runs in the browser from the same tested modules the build uses, so ship them next to
   // app.js; app.js imports them with <script type="module">.
-  for (const f of ["draft.js", "scout.js"]) await copyFile(path.join("src", f), path.join(a.out, f));
+  for (const f of ["draft.js", "scout.js", "roster.js"]) await copyFile(path.join("src", f), path.join(a.out, f));
   await copyFile(path.join(a.cache, LOGO_FILE), path.join(a.out, LOGO_FILE));
   await writeFile(path.join(a.out, ".nojekyll"), "");
   console.log(`Built ${a.out}/index.html: draft pool (${counts}).`);

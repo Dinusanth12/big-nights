@@ -19,7 +19,7 @@ export function draftSection(draft) {
   return `<section id="game" data-pool='${attr(JSON.stringify(pool))}'>
 <header class="game-head">
 <h1>Big Nights <span class="tag">FUT Draft</span></h1>
-<p class="lede">Draft an XI from ${total} real players, then kick off. Win to bank points.</p>
+<p class="lede">Tap each face-down shirt to bring up its pick line, reveal who is in the running, and choose your XI from ${total} all-time players at their prime. Then kick off. Win to bank points.</p>
 <div class="scoreboard" aria-label="Your record">
 ${stat("sb-points", "points")}${stat("sb-wins", "wins")}${stat("sb-streak", "streak")}${stat("sb-best", "best squad")}
 </div>
@@ -33,7 +33,7 @@ ${stat("sb-points", "points")}${stat("sb-wins", "wins")}${stat("sb-streak", "str
 <div id="pitch" class="pitch" aria-label="Your XI on the pitch"></div>
 <div class="squad-readout" id="squad-readout" aria-live="polite"></div>
 </div>
-<div id="draft-panel" class="draft-panel"><p class="draft-hint">Pick a shape, then tap the glowing shirt to draft a player for it.</p></div>
+<div id="draft-panel" class="draft-panel"><p class="draft-hint">Pick a shape, then tap a face-down shirt to bring up its pick line.</p></div>
 </div>
 </section>`;
 }

@@ -189,6 +189,18 @@ export function mainGroup(byGroup) {
   return Object.entries(byGroup).sort((a, b) => b[1] - a[1])[0]?.[0] || "fw";
 }
 
+/**
+ * Every position group a player genuinely covered: his main group, plus any other group he played at
+ * least minShare of his minutes in. This is what lets a player be drafted into more than one slot —
+ * a full-back who filled in at centre-back shows both, a winger who played up top shows both.
+ */
+export function eligibleGroups(byGroup, { minShare = 0.2 } = {}) {
+  const total = Object.values(byGroup).reduce((a, m) => a + m, 0) || 1;
+  const set = new Set([mainGroup(byGroup)]);
+  for (const [g, m] of Object.entries(byGroup)) if (m / total >= minShare) set.add(g);
+  return [...set];
+}
+
 export function median(xs) {
   const v = xs.filter(Number.isFinite).sort((a, b) => a - b);
   if (!v.length) return NaN;
