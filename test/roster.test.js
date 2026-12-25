@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROSTER, ATTRS, rosterId, rosterPool } from "../src/roster.js";
-import { FORMATIONS, flatPool, drawWeighted, fit, effectiveOvr, OOP_PENALTY, cpuDraft, rng } from "../src/draft.js";
+import { FORMATIONS, flatPool, drawWeighted, fit, cpuDraft, rng } from "../src/draft.js";
 
 const GROUPS = ["gk", "cb", "fb", "cm", "am", "fw"];
 const ATTR_KEYS = ATTRS.map(([k]) => k);
@@ -62,12 +62,11 @@ test("rosterId is stable and collision-free across the roster", () => {
   assert.equal(rosterId("Lionel Messi"), rosterId("Lionel Messi"), "stable");
 });
 
-test("fit and effectiveOvr dock a player lined up out of position", () => {
-  const p = { ovr: 90, pos: ["fw"] };
-  assert.ok(fit(p, "fw"));
-  assert.ok(!fit(p, "gk"));
-  assert.equal(effectiveOvr(p, "fw"), 90, "full in position");
-  assert.equal(effectiveOvr(p, "gk"), 90 - OOP_PENALTY, "docked out of position");
+test("fit matches a player to every position he plays, nothing else", () => {
+  const p = { ovr: 90, pos: ["am", "fw"] };
+  assert.ok(fit(p, "am"), "covers his main position");
+  assert.ok(fit(p, "fw"), "covers his secondary position");
+  assert.ok(!fit(p, "gk"), "never a position he doesn't play");
 });
 
 test("the reveal line draw is weighted, distinct, seed-stable and honours taken cards", () => {

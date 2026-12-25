@@ -1,7 +1,7 @@
 // Loaded as a module so the game runs the same tested engine the build uses: src/draft.js for the
 // formations, the candidate draw, chemistry, scoring and the match sim, and src/scout.js for the
 // metric labels. Both are shipped next to this file by scripts/build.mjs.
-import { FORMATIONS, DEFAULT_FORMATION, rng, drawWeighted, flatPool, fit, effectiveOvr, OOP_PENALTY, chemistry, squadRating, squadScore, cpuDraft, simulateMatch } from "./draft.js";
+import { FORMATIONS, DEFAULT_FORMATION, rng, drawWeighted, flatPool, fit, chemistry, squadRating, squadScore, cpuDraft, simulateMatch } from "./draft.js";
 import { ATTRS } from "./roster.js";
 
 // Short position labels for the glow legend and tips.
@@ -48,16 +48,20 @@ const el = (tag, cls, text) => {
   });
 })();
 
-// The reveal draft: every shirt starts face-down. Tap one to reveal a random player from the whole
-// pool — not filtered by position — then line him up. Players cover one or more positions, so hover a
-// shirt to light up where he fits; drop him anywhere else and he plays out of position for less. Fill
-// all eleven, then kick off against a CPU side drafted from the same pool. Wins bank points and a
-// streak, kept in localStorage so the record survives a reload.
+// The reveal draft: every shirt starts face-down. Tap one to open its pick line, drawn only from
+// players who play that position, then reveal the line and choose. Everyone is drafted into a position
+// he actually plays, so the XI always lines up at full rating, and the roster runs deep enough in
+// every group that the draft always finishes. Fill all eleven, then kick off against a CPU side
+// drafted from the same pool. Wins bank points and a streak, kept in localStorage across reloads.
 (() => {
   const section = document.getElementById("game");
   if (!section) return;
   const pool = JSON.parse(section.dataset.pool);
-  const allPool = flatPool(pool);
+  // Each position's candidates: everyone the pool can field there, counting second positions too, so a
+  // shirt only ever offers players who genuinely play it. Every group runs far deeper than any
+  // formation needs, so the draft always completes.
+  const flat = flatPool(pool);
+  const groupPool = Object.fromEntries(Object.keys(POS).map((g) => [g, flat.filter((p) => fit(p, g))]));
   const pitch = section.querySelector("#pitch");
   const panel = section.querySelector("#draft-panel");
   const readout = section.querySelector("#squad-readout");
@@ -118,9 +122,8 @@ const el = (tag, cls, text) => {
 
   const takenIds = () => new Set(xi.filter(Boolean).map((p) => p.id));
   const full = () => xi.every(Boolean);
-  const inPos = (p, i) => !!p && fit(p, slots[i].group);
-  // The XI as it really lines up: players out of position carry their docked overall.
-  const lineup = () => xi.map((p, i) => (p ? { ...p, ovr: effectiveOvr(p, slots[i].group) } : null));
+  // Every player is drafted into a position he plays, so the XI lines up at full rating.
+  const lineup = () => xi.slice();
   const redraw = () => {
     drawPitch();
     drawPanel();
@@ -159,17 +162,15 @@ const el = (tag, cls, text) => {
     slotNodes = [];
     slots.forEach((slot, i) => {
       const p = xi[i];
-      const oop = p && !inPos(p, i);
-      const cls = p ? `slot filled${oop ? " oop" : ""}${i === lastRevealed ? " revealing" : ""}` : "slot facedown";
+      const cls = p ? `slot filled${i === lastRevealed ? " revealing" : ""}` : "slot facedown";
       const node = el("button", cls);
       node.style.left = `${slot.x}%`;
       node.style.bottom = `${slot.y}%`;
       node.append(el("span", "slot-pos", slot.label));
       if (p) {
         node.append(ovrBadge(p.ovr, "slot-ovr"), el("span", "slot-name", p.name), el("span", "slot-team", `${p.team} · ${p.tournament}`));
-        node.append(el("span", `slot-fit ${oop ? "out" : "in"}`, oop ? "out of position" : "in position"));
         const where = p.pos.map((g) => POS[g]).join(", ");
-        node.dataset.tip = `${p.name} — ${p.team}, ${p.tournament}. Overall ${p.ovr}${oop ? ` (−${OOP_PENALTY} out of position)` : ""}. Plays ${where}. ${attrLines(p).join("  ")}.`;
+        node.dataset.tip = `${p.name} — ${p.team}, ${p.tournament}. Overall ${p.ovr}. Plays ${where}. ${attrLines(p).join("  ")}.`;
         node.addEventListener("click", () => (result ? newDraft() : reroll(i)));
         node.addEventListener("pointerenter", () => glowFor(p));
         node.addEventListener("pointerleave", clearGlow);
@@ -198,7 +199,7 @@ const el = (tag, cls, text) => {
   function openLine(i) {
     if (xi[i]) return;
     openSlot = i;
-    line = drawWeighted(allPool, LINE_SIZE, nextRand(), takenIds());
+    line = drawWeighted(groupPool[slots[i].group], LINE_SIZE, nextRand(), takenIds());
     lineShown = false;
     redraw();
   }
@@ -251,7 +252,7 @@ const el = (tag, cls, text) => {
       return;
     }
     panel.append(el("p", "draft-step", `Reveal your XI — ${revealed} of ${slots.length}`));
-    panel.append(el("p", "draft-hint", "Tap a face-down shirt to bring up its pick line, then click to reveal who is in the running and choose one. Everyone covers one or more positions — hover a card to light up where he fits. Line him up out of position and he plays at a discount."));
+    panel.append(el("p", "draft-hint", "Tap a face-down shirt to bring up its pick line — only players who play that position stand in it. Reveal the line, then choose one. Hover a card to light up every slot he can fill."));
     panel.append(el("p", "draft-hint", `Rerolls left: ${rerolls}. Tap a revealed shirt to redraw it.`));
   }
 
@@ -276,15 +277,14 @@ const el = (tag, cls, text) => {
     panel.append(el("p", "draft-hint", "Pick one for the shirt. Hover a card to see where he can play."));
     const list = el("div", "cand-list");
     line.forEach((p, k) => {
-      const oop = !fit(p, slot.group);
-      const card = el("button", `cand revealed${oop ? " oop" : ""}`);
+      const card = el("button", "cand revealed");
       card.style.setProperty("--ovr", ovrColour(p.ovr));
       card.style.animationDelay = `${k * 0.06}s`;
-      card.dataset.tip = `${p.name} — ${p.team}, ${p.nation ?? p.tournament}. Overall ${p.ovr}${oop ? ` (−${OOP_PENALTY} here)` : ""}. Plays ${p.pos.map((g) => POS[g]).join(", ")}. ${attrLines(p).join("  ")}.`;
+      card.dataset.tip = `${p.name} — ${p.team}, ${p.nation ?? p.tournament}. Overall ${p.ovr}. Plays ${p.pos.map((g) => POS[g]).join(", ")}. ${attrLines(p).join("  ")}.`;
       card.append(ovrBadge(p.ovr, "cand-ovr"));
       const body = el("span", "cand-body");
       body.append(el("span", "cand-name", p.name), el("span", "cand-team", `${p.team} · ${p.tournament}`));
-      body.append(el("span", "cand-pos", p.pos.map((g) => POS[g]).join(" / ") + (oop ? " — out of position here" : " — in position")));
+      body.append(el("span", "cand-pos", p.pos.map((g) => POS[g]).join(" / ")));
       body.append(attrGrid(p, "attr-grid cand-attrs"));
       card.append(body);
       card.addEventListener("click", () => pickFromLine(p));
@@ -316,11 +316,10 @@ const el = (tag, cls, text) => {
     const r = squadRating(line);
     const chem = chemistry(line);
     const score = ovrBadge(squadScore(line), "readout-score");
-    const inPosN = xi.reduce((a, p, i) => a + (inPos(p, i) ? 1 : 0), 0);
     readout.append(
       score,
       el("span", "readout-label", filled === slots.length ? "squad score" : `score so far (${filled}/${slots.length})`),
-      el("span", "readout-chem", `rating ${r.rating} · chemistry ${chem.score} (${chem.links} link${chem.links === 1 ? "" : "s"}) · ${inPosN}/${filled} in position`),
+      el("span", "readout-chem", `rating ${r.rating} · chemistry ${chem.score} (${chem.links} link${chem.links === 1 ? "" : "s"})`),
     );
   }
 
@@ -395,7 +394,7 @@ const el = (tag, cls, text) => {
     closeLine();
     for (let i = 0; i < slots.length; i++) {
       if (xi[i]) continue;
-      const [p] = drawWeighted(allPool, 1, nextRand(), takenIds());
+      const [p] = drawWeighted(groupPool[slots[i].group], 1, nextRand(), takenIds());
       if (p) xi[i] = p;
     }
     lastRevealed = -1;

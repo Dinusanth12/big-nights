@@ -147,17 +147,9 @@ export function flatPool(pool) {
   return Object.values(pool).flat();
 }
 
-/** How much an overall is docked when a player lines up away from a position he covers. */
-export const OOP_PENALTY = 6;
-
-/** Can this player line up in a slot's position group? */
+/** Can this player line up in a slot's position group? Each slot only ever drafts a true fit. */
 export function fit(player, slotGroup) {
   return (player?.pos || [player?.group]).includes(slotGroup);
-}
-
-/** A player's effective overall in a given slot: full in position, docked out of position. */
-export function effectiveOvr(player, slotGroup) {
-  return fit(player, slotGroup) ? player.ovr : Math.max(50, player.ovr - OOP_PENALTY);
 }
 
 /**
