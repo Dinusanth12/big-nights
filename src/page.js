@@ -20,7 +20,7 @@ export function renderPage({ draft, built, repoUrl = "" }) {
 ${draftSection(draft)}
 <footer class="credit">
 <img src="statsbomb-logo.png" alt="StatsBomb" width="140">
-<span>Cards are curated prime ratings of all-time players; the project grew out of <a href="https://github.com/statsbomb/open-data">StatsBomb open data</a> and still ships its scouting tooling. An unofficial fan project, not affiliated with StatsBomb.${repoUrl ? ` <a href="${esc(repoUrl)}">Source</a>.` : ""} Built ${esc(built)}.</span>
+<span>Cards are curated prime ratings of all-time players; the project grew out of <a href="https://github.com/statsbomb/open-data">StatsBomb open data</a> and still ships its scouting tooling. Player portraits are from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> under their respective licenses. An unofficial fan project, not affiliated with StatsBomb.${repoUrl ? ` <a href="${esc(repoUrl)}">Source</a>.` : ""} Built ${esc(built)}.</span>
 </footer>
 </main>
 <div id="tip" role="status" hidden></div>

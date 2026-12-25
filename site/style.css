@@ -259,6 +259,26 @@ h1 .tag {
 .attr-key { font-size: 0.56rem; letter-spacing: 0.06em; color: var(--muted); font-weight: 800; margin-top: 1px; }
 .cand-attrs { max-width: 280px; }
 
+/* Player faces + nation flags: a Wikimedia portrait, or his initials when there is none. */
+.slot-photo {
+  width: 46px; height: 46px; border-radius: 50%; overflow: hidden; margin: 2px auto 1px;
+  border: 2px solid rgba(255,255,255,0.35); box-shadow: 0 2px 8px rgba(0,0,0,0.5); background: #0c1426;
+}
+.cand-photo {
+  width: 54px; height: 54px; border-radius: 50%; overflow: hidden; flex: none;
+  border: 2px solid var(--ovr, rgba(255,255,255,0.3)); background: #0c1426;
+}
+.face-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.face-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #233357, #0c1426); }
+.face-initials { font-weight: 900; color: #cdd9ff; letter-spacing: 0.02em; font-size: 0.85rem; }
+.cand-photo .face-initials { font-size: 1.15rem; }
+.flag { margin-right: 4px; font-size: 0.8rem; line-height: 1; }
+.flag-none { margin-right: 0; }
+.slot-team, .cand-team { display: flex; align-items: center; justify-content: center; gap: 1px; }
+.cand-team { justify-content: flex-start; }
+.slot-team-txt, .cand-team-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-team-txt { max-width: 70px; }
+
 /* A face-down shirt whose pick line is open in the panel */
 .slot.opening { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 212, 94, 0.5), 0 0 22px rgba(255, 212, 94, 0.7); }
 

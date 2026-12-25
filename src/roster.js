@@ -141,7 +141,7 @@ export function rosterId(name) {
  * `attrs` for the cards; `ovr` is the curated overall, `pos` the groups he can be drafted into, and
  * `group` his main group so the CPU draft and any group lookups keep working.
  */
-export function rosterPool(roster = ROSTER) {
+export function rosterPool(roster = ROSTER, faces = {}) {
   const pool = Object.fromEntries(GROUPS.map((g) => [g, []]));
   for (const p of roster) {
     const group = p.pos[0];
@@ -154,6 +154,7 @@ export function rosterPool(roster = ROSTER) {
       group,
       pos: p.pos.slice(),
       ovr: p.overall,
+      photo: faces[p.name] || null,
       attrs: {
         pace: p.pace,
         shooting: p.shooting,

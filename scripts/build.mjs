@@ -1,7 +1,7 @@
 // Builds the site into dist/: reads StatsBomb data through the cache, builds the draft pool, and
 // writes the one-page draft game. No data itself is shipped, only the per-position player pool.
 //   node scripts/build.mjs [--cache .cache/statsbomb] [--out dist]
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -61,7 +61,10 @@ async function main() {
   // the data credit the open-data agreement asks every published build to carry.
   await logo(a.cache);
   console.log("Building the draft pool from the curated prime roster...");
-  const pool = rosterPool();
+  // Player portraits (Wikimedia Commons) come from the committed faces map that scripts/faces.mjs
+  // builds, so the build stays offline and deterministic. Missing a face just falls back to initials.
+  const faces = await readFile("src/faces.json", "utf8").then(JSON.parse).catch(() => ({}));
+  const pool = rosterPool(undefined, faces);
   const counts = Object.entries(pool).map(([g, l]) => `${g} ${l.length}`).join(", ");
   const built = new Date().toISOString().slice(0, 10);
   await mkdir(a.out, { recursive: true });

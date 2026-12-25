@@ -6,6 +6,16 @@ import { ATTRS } from "./roster.js";
 
 // Short position labels for the glow legend and tips.
 const POS = { gk: "GK", cb: "CB", fb: "FB", cm: "CM", am: "AM/W", fw: "FW" };
+
+// Nation flags for the cards (emoji, so nothing extra ships). A nation we don't map just shows blank.
+const FLAG = {
+  Argentina: "🇦🇷", Brazil: "🇧🇷", England: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", France: "🇫🇷", Germany: "🇩🇪",
+  Italy: "🇮🇹", Netherlands: "🇳🇱", Portugal: "🇵🇹", Spain: "🇪🇸", Belgium: "🇧🇪",
+  Croatia: "🇭🇷", Denmark: "🇩🇰", Sweden: "🇸🇪", Serbia: "🇷🇸", Uruguay: "🇺🇾",
+  "Czech Republic": "🇨🇿", "Ivory Coast": "🇨🇮", Cameroon: "🇨🇲", Ghana: "🇬🇭", Ukraine: "🇺🇦",
+  Bulgaria: "🇧🇬", Wales: "🏴󠁧󠁢󠁷󠁬󠁳󠁿", Colombia: "🇨🇴", Liberia: "🇱🇷", Poland: "🇵🇱",
+  Norway: "🇳🇴", Egypt: "🇪🇬", Mexico: "🇲🇽", Gabon: "🇬🇦", Nigeria: "🇳🇬",
+};
 const REROLLS = 3;
 // How many candidates stand in the line each time you open a face-down shirt.
 const LINE_SIZE = 4;
@@ -157,6 +167,41 @@ const el = (tag, cls, text) => {
     return b;
   }
 
+  // A player's two initials, the fallback when he has no portrait.
+  const initials = (name) =>
+    name
+      .split(/\s+/)
+      .map((w) => w[0])
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
+
+  // A player's face: his Wikimedia portrait if we have one, otherwise his initials. A portrait that
+  // fails to load quietly falls back to the initials too, so a dead image never leaves a blank card.
+  function faceEl(p, cls = "face") {
+    const wrap = el("div", cls);
+    const toInitials = () => {
+      wrap.replaceChildren(el("span", "face-initials", initials(p.name)));
+      wrap.classList.add("face-fallback");
+    };
+    if (!p.photo) return (toInitials(), wrap);
+    const img = el("img", "face-img");
+    img.src = p.photo;
+    img.alt = p.name;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.addEventListener("error", toInitials);
+    wrap.append(img);
+    return wrap;
+  }
+
+  // A small nation flag so a card reads at a glance, FUT style. Unknown nations just show nothing.
+  const flagEl = (nation) => {
+    const f = FLAG[nation];
+    return f ? el("span", "flag", f) : el("span", "flag flag-none");
+  };
+
   function drawPitch() {
     pitch.replaceChildren();
     slotNodes = [];
@@ -168,7 +213,11 @@ const el = (tag, cls, text) => {
       node.style.bottom = `${slot.y}%`;
       node.append(el("span", "slot-pos", slot.label));
       if (p) {
-        node.append(ovrBadge(p.ovr, "slot-ovr"), el("span", "slot-name", p.name), el("span", "slot-team", `${p.team} · ${p.tournament}`));
+        node.append(faceEl(p, "slot-photo"), ovrBadge(p.ovr, "slot-ovr"));
+        node.append(el("span", "slot-name", p.name));
+        const team = el("span", "slot-team");
+        team.append(flagEl(p.tournament), el("span", "slot-team-txt", p.team));
+        node.append(team);
         const where = p.pos.map((g) => POS[g]).join(", ");
         node.dataset.tip = `${p.name} — ${p.team}, ${p.tournament}. Overall ${p.ovr}. Plays ${where}. ${attrLines(p).join("  ")}.`;
         node.addEventListener("click", () => (result ? newDraft() : reroll(i)));
@@ -281,9 +330,12 @@ const el = (tag, cls, text) => {
       card.style.setProperty("--ovr", ovrColour(p.ovr));
       card.style.animationDelay = `${k * 0.06}s`;
       card.dataset.tip = `${p.name} — ${p.team}, ${p.nation ?? p.tournament}. Overall ${p.ovr}. Plays ${p.pos.map((g) => POS[g]).join(", ")}. ${attrLines(p).join("  ")}.`;
-      card.append(ovrBadge(p.ovr, "cand-ovr"));
+      card.append(ovrBadge(p.ovr, "cand-ovr"), faceEl(p, "cand-photo"));
       const body = el("span", "cand-body");
-      body.append(el("span", "cand-name", p.name), el("span", "cand-team", `${p.team} · ${p.tournament}`));
+      body.append(el("span", "cand-name", p.name));
+      const team = el("span", "cand-team");
+      team.append(flagEl(p.tournament), el("span", "cand-team-txt", `${p.team} · ${p.tournament}`));
+      body.append(team);
       body.append(el("span", "cand-pos", p.pos.map((g) => POS[g]).join(" / ")));
       body.append(attrGrid(p, "attr-grid cand-attrs"));
       card.append(body);
