@@ -1,6 +1,8 @@
 # Big Nights — the rework
 
-*Reworked 2026-12-22. This replaces the old "scouting room" framing. BUILT AND SHIPPED 2026-12-22 (commit 4d0cb10): the four-mode game is live at https://dinusanth12.github.io/big-nights/ on the free StatsBomb data. This file is kept as the design record.*
+*SUPERSEDED 2026-12-25. The page is now a single FUT-style draft game: pick a formation, draft an XI from the real StatsBomb player pool (each player a 0 to 99 overall), then kick off against a CPU side for points, wins and a streak. Every other section (seven finals, Messi, Liverpool 2015/16, the squad, the four now-vs-peak modes) was removed on his instruction. See README.md for the current design. Everything below this line is kept only as the record of the earlier four-mode "now vs peak" design and no longer describes what ships.*
+
+*Reworked 2026-12-22. This replaces the old "scouting room" framing. BUILT AND SHIPPED 2026-12-22 (commit 4d0cb10): the four-mode game was live at https://dinusanth12.github.io/big-nights/ on the free StatsBomb data. This file is kept as the design record.*
 
 ## The new idea, one line
 

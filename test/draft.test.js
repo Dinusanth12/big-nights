@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STAT_KEYS } from "../src/scout.js";
-import { FORMATIONS, buildPool, candidatesFor, chemistry, squadRating, rng } from "../src/draft.js";
+import { FORMATIONS, buildPool, candidatesFor, chemistry, squadRating, squadScore, cpuDraft, simulateMatch, rng } from "../src/draft.js";
 
 const blank = () => Object.fromEntries(STAT_KEYS.map((k) => [k, 0]));
 
@@ -77,4 +77,34 @@ test("squad rating is mean overall plus a chemistry bonus, ignoring empty slots"
   assert.equal(r.base, 85);
   assert.equal(r.chem, 100);
   assert.equal(r.rating, 89); // 85 + 4
+});
+
+test("squadScore sums the drafted overalls and ignores empty slots", () => {
+  assert.equal(squadScore([{ ovr: 90 }, { ovr: 80 }, null]), 170);
+  assert.equal(squadScore([null, null]), 0);
+});
+
+test("cpuDraft fills every slot with distinct players, best of each draw", () => {
+  const recs = Array.from({ length: 30 }, (_, i) => fw(i + 1, (30 - i) * 0.05));
+  const pool = buildPool(recs, { minMinutes: 100 });
+  const slots = FORMATIONS["4-3-3"].map((s) => ({ ...s, group: "fw" })); // one deep group to draft from
+  const xi = cpuDraft(pool, slots, rng(7));
+  assert.equal(xi.length, 11);
+  assert.ok(xi.every(Boolean), "every slot filled");
+  assert.equal(new Set(xi.map((p) => p.id)).size, 11, "no repeats");
+});
+
+test("simulateMatch is seed-stable and the result matches the goals", () => {
+  const a = simulateMatch(85, 78, rng(123));
+  const b = simulateMatch(85, 78, rng(123));
+  assert.deepEqual(a, b, "same seed, same match");
+  const expect = a.you > a.cpu ? "win" : a.you < a.cpu ? "loss" : "draw";
+  assert.equal(a.result, expect);
+  assert.equal(a.points, a.result === "win" ? 3 : a.result === "draw" ? 1 : 0);
+});
+
+test("a far stronger side wins the clear majority of matches", () => {
+  let wins = 0;
+  for (let s = 1; s <= 200; s++) if (simulateMatch(95, 60, rng(s * 97)).result === "win") wins++;
+  assert.ok(wins > 150, `strong side won ${wins}/200`);
 });

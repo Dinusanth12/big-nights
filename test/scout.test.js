@@ -1,9 +1,7 @@
 // Scouting maths on hand-made lineups and events: minutes, counts, groups, peers, the page parts.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addInto, mainGroup, matchEnd, matchStats, minutesFrom, peersFor, pooled, positionGroup, progressive, SQUAD, value } from "../src/scout.js";
-import { depthFor, squadSection, unlikeliest, withGroup } from "../src/squadpage.js";
-import { fmt, profileStrips, squadBoard } from "../src/squadsvg.js";
+import { mainGroup, matchEnd, matchStats, minutesFrom, peersFor, pooled, positionGroup, progressive, value } from "../src/scout.js";
 
 test("position groups", () => {
   assert.equal(positionGroup("Left Center Back"), "cb");
@@ -83,7 +81,7 @@ function zero() {
 }
 
 test("per 90, peers and his group", () => {
-  const fav = { id: 9, key: "x", short: "X", name: "Player X", club: "Barcelona", group: "cm", tournaments: ["Euro 2024"] };
+  const fav = { id: 9, key: "x", short: "X", name: "Player X", club: "Barcelona", group: "am", tournaments: ["Euro 2024"] };
   const records = [
     rec(9, "Euro 2024", 450, { npGoals: 2, passes: 100, passesDone: 90 }, "am"),
     rec(9, "World Cup 2022", 900, { npGoals: 9 }, "am"),
@@ -91,40 +89,10 @@ test("per 90, peers and his group", () => {
     rec(2, "Euro 2024", 200, { npGoals: 1 }, "am"),
     rec(3, "Euro 2024", 400, {}, "cb"),
   ];
-  const g = withGroup(fav, records);
-  assert.equal(g.group, "am", "the data overrides the config");
-  const { mine, peers } = peersFor(g, records);
+  const { mine, peers } = peersFor(fav, records);
   assert.equal(mine.length, 1, "only his chosen tournaments");
   assert.deepEqual(peers.map((p) => p.id), [1], "same group, 270+ minutes");
   assert.equal(value(pooled(mine), "npGoals"), 0.4);
   assert.equal(value(pooled(mine), "passPct"), 0.9);
-  assert.equal(fmt("passPct", 0.9), "90%");
-  assert.equal(fmt("npGoals", 0.4), "0.40");
   assert.equal(mainGroup({ am: 10, fw: 30 }), "fw");
-});
-
-test("unlikeliest goal skips penalties; depth crops to the deepest shot", () => {
-  const shots = [
-    { goal: true, kind: "Penalty", xg: 0.78, opponent: "A", tournament: "T", minute: 5, period: 1, x: 108 },
-    { goal: true, kind: "Open Play", xg: 0.04, opponent: "Mexico", tournament: "World Cup 2022", stage: "Group Stage", minute: 63, period: 2, x: 95 },
-    { goal: false, kind: "Open Play", xg: 0.01, opponent: "B", tournament: "T", minute: 7, period: 1, x: 80 },
-  ];
-  assert.match(unlikeliest(shots), /0\.04 xG against Mexico at World Cup 2022, group stage/);
-  assert.equal(unlikeliest([shots[0]]), "");
-  assert.equal(depthFor(shots), 46);
-  assert.equal(depthFor([{ x: 115 }]), 26, "never tighter than the box and a bit");
-});
-
-test("board, strips and section render cleanly", () => {
-  const board = squadBoard(SQUAD);
-  for (const p of SQUAD) assert.ok(board.includes(`href="#scout-${p.key}"`));
-  assert.match(board, /chip-empty/, "a player with no data is drawn hollow");
-  const fav = { id: 9, key: "x", short: "X", name: "Player X", club: "Liverpool", group: "am", tournaments: ["Euro 2024"] };
-  const svg = profileStrips(fav, [rec(9, "Euro 2024", 450, { npGoals: 2 })], [rec(1, "Euro 2024", 300, { npGoals: 1 }, "am", "Kylian <Mbappé>")], ["npGoals", "passPct"]);
-  assert.match(svg, /Kylian &lt;Mbappé&gt;/, "names are escaped");
-  assert.doesNotMatch(svg, /NaN|undefined/);
-  const html = squadSection({ records: [rec(316046, "Euro 2024", 500, { npGoals: 1, npShots: 10, npxg: 1.2 })], shots: new Map(), club: null });
-  assert.match(html, /has not played a match in StatsBomb's free data yet/);
-  assert.match(html, /id="h2h"/);
-  assert.doesNotMatch(html, /undefined|NaN/);
 });

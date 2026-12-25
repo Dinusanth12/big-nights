@@ -168,3 +168,51 @@ export function squadRating(xi) {
   const chem = chemistry(xi).score;
   return { base: Math.round(base), chem, rating: Math.round(base + (chem / 100) * 4) };
 }
+
+/** The squad's score: the sum of every drafted player's overall, the running number as you draft. */
+export function squadScore(xi) {
+  return xi.filter(Boolean).reduce((a, p) => a + p.ovr, 0);
+}
+
+/**
+ * A full CPU XI drafted from the same pool: for each slot it draws five candidates and keeps the
+ * best, so the opponent is a real, varied side rather than a fixed number. Shares the rng so one
+ * seed replays the same opponent.
+ */
+export function cpuDraft(pool, slots, rand) {
+  const taken = new Set();
+  return slots.map((slot) => {
+    const cands = candidatesFor(pool, slot.group, 5, rand, taken);
+    const pick = cands.sort((a, b) => b.ovr - a.ovr)[0] || null;
+    if (pick) taken.add(pick.id);
+    return pick;
+  });
+}
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** A Poisson draw (Knuth) off the shared rng, so a scoreline replays from its seed. */
+function poisson(lambda, rand) {
+  const L = Math.exp(-lambda);
+  let k = 0;
+  let p = 1;
+  do {
+    k++;
+    p *= rand();
+  } while (p > L);
+  return k - 1;
+}
+
+/**
+ * The match: your side's rating against the CPU's, turned into a scoreline. The rating gap sets each
+ * side's expected goals, so a stronger XI tends to win but an upset is always on. Deterministic from
+ * the shared rng. Returns the goals, the result and the league points (win 3, draw 1, loss 0).
+ */
+export function simulateMatch(yourRating, cpuRating, rand) {
+  const gap = yourRating - cpuRating;
+  const you = poisson(clamp(1.25 + gap * 0.09, 0.25, 5), rand);
+  const cpu = poisson(clamp(1.25 - gap * 0.09, 0.25, 5), rand);
+  const result = you > cpu ? "win" : you < cpu ? "loss" : "draw";
+  const points = result === "win" ? 3 : result === "draw" ? 1 : 0;
+  return { you, cpu, result, points };
+}

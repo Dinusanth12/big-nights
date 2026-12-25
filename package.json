@@ -2,7 +2,7 @@
   "name": "big-nights",
   "version": "1.0.0",
   "private": true,
-  "description": "Liverpool and Barcelona, shot by shot: seven Champions League finals, Messi's La Liga shots and Liverpool's 2015/16 season from StatsBomb open data.",
+  "description": "FUT Draft: build an all-time XI from real players rated on StatsBomb open data, then kick off against a CPU side for points, wins and a streak.",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
